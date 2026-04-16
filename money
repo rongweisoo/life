@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Spending 记账</title>
+
+<style>
+body{font-family:Arial;background:#f5f6f8;padding:20px}
+.container{max-width:1000px;margin:auto}
+.card{background:#fff;padding:15px;border-radius:12px;margin-bottom:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input,select,button{padding:8px;border-radius:8px;border:1px solid #ddd}
+button{background:#111;color:#fff;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.item{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:8px 0}
+.income{color:green}
+.expense{color:red}
+.transfer{color:blue}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h2>💰 Smart Spending 记账系统</h2>
+
+<div class="card grid">
+<div>收入：<span id="income">0</span></div>
+<div>支出：<span id="expense">0</span></div>
+<div>余额：<span id="balance">0</span></div>
+</div>
+
+<div class="card">
+<h3>账户管理</h3>
+<div class="row">
+<input id="accName" placeholder="账户名"/>
+<button onclick="addAcc()">添加账户</button>
+</div>
+<div id="accList"></div>
+</div>
+
+<div class="card">
+<h3>账户转账</h3>
+<div class="row">
+<select id="from"></select>
+<select id="to"></select>
+<input id="tAmount" type="number" placeholder="金额"/>
+<button onclick="transfer()">转账</button>
+</div>
+</div>
+
+<div class="card">
+<h3>收支记录</h3>
+<div class="row">
+<select id="type">
+<option value="income">收入</option>
+<option value="expense">支出</option>
+</select>
+
+<select id="account"></select>
+
+<input id="amount" type="number" placeholder="金额"/>
+<input id="note" placeholder="备注"/>
+<button onclick="add()">添加</button>
+</div>
+</div>
+
+<div class="card">
+<h3>记录</h3>
+<div id="list"></div>
+</div>
+
+</div>
+
+<script>
+let records = JSON.parse(localStorage.getItem("r")||"[]");
+let accs = JSON.parse(localStorage.getItem("a")||"['现金']");
+
+function save(){
+localStorage.setItem("r",JSON.stringify(records));
+localStorage.setItem("a",JSON.stringify(accs));
+render();
+}
+
+function addAcc(){
+let n=document.getElementById("accName").value;
+if(!n) return;
+accs.push(n);
+save();
+}
+
+function add(){
+records.unshift({
+id:Date.now(),
+type:document.getElementById("type").value,
+acc:document.getElementById("account").value,
+amount:+document.getElementById("amount").value,
+note:document.getElementById("note").value
+});
+save();
+}
+
+function transfer(){
+records.unshift({
+id:Date.now(),
+type:"transfer",
+from:document.getElementById("from").value,
+to:document.getElementById("to").value,
+amount:+document.getElementById("tAmount").value
+});
+save();
+}
+
+function render(){
+
+let income=0,expense=0;
+let accBal={};
+accs.forEach(a=>accBal[a]=0);
+
+let html="";
+
+records.forEach(r=>{
+if(r.type==="income"){
+income+=r.amount;
+accBal[r.acc]+=r.amount;
+html+=`<div class="item income">收入 ${r.amount} ${r.acc}</div>`;
+}
+else if(r.type==="expense"){
+expense+=r.amount;
+accBal[r.acc]-=r.amount;
+html+=`<div class="item expense">支出 ${r.amount} ${r.acc}</div>`;
+}
+else{
+accBal[r.from]-=r.amount;
+accBal[r.to]+=r.amount;
+html+=`<div class="item transfer">转账 ${r.from}→${r.to} ${r.amount}</div>`;
+}
+});
+
+document.getElementById("list").innerHTML=html;
+document.getElementById("income").innerText=income;
+document.getElementById("expense").innerText=expense;
+document.getElementById("balance").innerText=income-expense;
+
+let sel1="",sel2="",sel3="";
+accs.forEach(a=>{
+sel1+=`<option>${a}</option>`;
+sel2+=`<option>${a}</option>`;
+sel3+=`<option>${a}</option>`;
+});
+
+document.getElementById("account").innerHTML=sel1;
+document.getElementById("from").innerHTML=sel2;
+document.getElementById("to").innerHTML=sel3;
+
+}
+
+render();
+</script>
+
+</body>
+</html>
